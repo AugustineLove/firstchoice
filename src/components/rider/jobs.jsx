@@ -112,7 +112,6 @@ export function RiderAllJobs({ api, openJob, theme, initialStatus = 'ALL' }) {
   );
 }
 
-/* ── History ── */
 export function RiderJobHistory({ api, openJob, theme }) {
   const { data, loading, reload } = usePolling(() => api.allJobs(), 0);
   const done = (data || []).filter((j) => ['DELIVERED', 'CANCELLED'].includes(j.status));
