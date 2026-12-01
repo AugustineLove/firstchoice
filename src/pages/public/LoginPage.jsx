@@ -26,6 +26,7 @@ export default function LoginPage() {
       if (user.role === 'ADMIN')    navigate('/admin/dashboard');
       else if (user.role === 'VENDOR') navigate('/vendor/dashboard');
       else if (user.role === 'RIDER')  navigate('/rider/dashboard');
+      else if (user.role === 'HOTEL') navigate('/hotel/dashboard');
       else                             navigate('/home');
     } catch (err) {
       setError(err.message || 'Login failed. Please try again.');
@@ -241,7 +242,7 @@ export default function LoginPage() {
 
           {/* REGISTER LINKS */}
           <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-            {/* <Link to="/register/vendor" style={{
+            <Link to="/hotel/login" style={{
               display:'flex', alignItems:'center', justifyContent:'center', gap:8,
               height:46, border:`1.5px solid ${theme.border}`, borderRadius:10,
               color:'#374151', fontSize:14, fontWeight:600, textDecoration:'none',
@@ -250,9 +251,9 @@ export default function LoginPage() {
             onMouseEnter={e => { e.currentTarget.style.borderColor = theme.green; e.currentTarget.style.color = theme.green; }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = theme.border; e.currentTarget.style.color = '#374151'; }}
             >
-              🏪 Register as a Vendor
+              🏩 Sign in as a Hotel
             </Link>
-            <Link to="/register/rider" style={{
+            {/* <Link to="/register/rider" style={{
               display:'flex', alignItems:'center', justifyContent:'center', gap:8,
               height:46, border:`1.5px solid ${theme.border}`, borderRadius:10,
               color:'#374151', fontSize:14, fontWeight:600, textDecoration:'none',

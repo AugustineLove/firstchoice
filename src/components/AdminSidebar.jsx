@@ -6,6 +6,8 @@ const NAV = [
   { id: 'orders',     label: 'Orders',          icon: '📦', badge: 12   },
   { id: 'riders',     label: 'Riders',          icon: '🛵', badge: null },
   { id: 'vendors',    label: 'Vendors',         icon: '🏪', badge: null },
+  { id: 'hotels',     label: 'Hotels',          icon: '🏩', badge: null },
+  { id: 'hotel-bookings', label: 'Hotel Bookings', icon: '📅', badge: null },
   { section: 'Management' },
   { id: 'customers',  label: 'Customers',       icon: '👥', badge: null },
   { id: 'dispatch',   label: 'Dispatch',        icon: '📍', badge: null },

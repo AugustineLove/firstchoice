@@ -4,7 +4,7 @@ import { initPushNotifications, listenForForegroundMessages } from '../config/fi
 
 const AuthContext = createContext(null);
 
-const API = import.meta.env.VITE_API_URL || 'https://firstchoice-backend.onrender.com';
+const API = import.meta.env.VITE_API_URL || 'http://localhost:5500';
 
 export function AuthProvider({ children }) {
   const [user, setUser]       = useState(null);
@@ -74,6 +74,22 @@ export function AuthProvider({ children }) {
     return data.data.user;
   }
 
+    async function loginHotel(email, password) {
+    const res = await fetch(`${API}/auth/hotel-login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const j = await res.json();
+    if (!res.ok || !j.success) throw new Error(j.message || 'Login failed');
+
+    const { user, accessToken, refreshToken } = j.data;
+    setToken(accessToken);
+    setRefresh(refreshToken);
+    setUser(user);
+    return user;
+  }
+
   const refreshToken = useCallback(async () => {
     if (!refresh) throw new Error('No refresh token');
     const res  = await fetch(`${API}/auth/refresh`, {
@@ -127,7 +143,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout, authFetch, updateUser }}>
+    <AuthContext.Provider value={{ user, token, loading, login, loginHotel, register, logout, authFetch, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

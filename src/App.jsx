@@ -36,6 +36,8 @@ import ProductDetailPage from './pages/public/ProductDetailPage'
 import LegalPage from './pages/public/legalPage'
 import VendorDashboard from './pages/vendor/VendorDashboard'
 import VendorDashboardPro from './pages/vendor/VendorDashboardPro'
+import HotelLoginPage from './pages/hotel/HotelLoginPage'
+import HotelDashboard from './pages/hotel/HotelDashboard'
 
 export default function App() {
   const { toast, dismissToast, openToast } = useNotifications();
@@ -54,12 +56,13 @@ export default function App() {
               <Route path="/"              element={<HomePage />} />
               <Route path="/team"          element={<TeamPage />} />
               <Route path="/login"         element={<LoginPage />} />
+              <Route path="/hotel/login"    element={<HotelLoginPage />} />
               <Route path="/register"      element={<RegisterPage />} />
               <Route path="/register/:type" element={<RegisterPage />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/terms" element={<LegalPage type="terms" />} />
-<Route path="/privacy" element={<LegalPage type="privacy" />} />
+              <Route path="/privacy" element={<LegalPage type="privacy" />} />
               {/* Admin */}
               <Route path="/admin/dashboard" element={
                 <ProtectedRoute roles={['ADMIN']}>
@@ -76,6 +79,12 @@ export default function App() {
               <Route path="/vendor/dashboard" element={
                 <ProtectedRoute roles={['VENDOR', 'ADMIN']}>
                   <VendorDashboardPro />
+                </ProtectedRoute>
+              } />
+
+              <Route path="/hotel/dashboard" element={
+                <ProtectedRoute roles={['HOTEL', 'ADMIN']}>
+                  <HotelDashboard />
                 </ProtectedRoute>
               } />
 

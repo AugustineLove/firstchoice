@@ -52,21 +52,21 @@ export function Orders({ orders, onOpen, act, acting }) {
                   <td style={{ padding: '12px 14px' }}><b>{o.customer?.name}</b><div style={{ fontSize: 12, color: '#9ca3af' }}>{o.customer?.phone}</div></td>
                   <td style={{ padding: '12px 14px', fontSize: 12 }}>
                     {(o.items?.length > 0 || o.notes) && (
-                                    <InfoCard title="Items" icon={<Package size={14} />}>
-                                      {o.items?.length > 0 ? (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                                          {o.items.map((it, i) => (
-                                            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                                              <span style={{ color: '#374151' }}>{it.quantity}× {it.name}</span>
-                                              <span style={{ fontWeight: 700, color: '#0f1117' }}>{fmtGHS(it.price)}</span>
-                                            </div>
-                                          ))}
-                                        </div>
-                                      ) : (
-                                        <div style={{ fontSize: 13, color: '#374151' }}>{o.notes}</div>
-                                      )}
-                                    </InfoCard>
-                                  )}
+                      <InfoCard title="Items" icon={<Package size={14} />}>
+                        {o.items?.length > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            {o.items.map((it, i) => (
+                              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                                <span style={{ color: '#374151' }}>{it.quantity}× {it.name}</span>
+                                <span style={{ fontWeight: 700, color: '#0f1117' }}>{fmtGHS(it.price)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div style={{ fontSize: 13, color: '#374151' }}>{o.notes}</div>
+                        )}
+                      </InfoCard>
+                    )}
                   </td>
                   <td style={{ padding: '12px 14px', fontSize: 12 }}>{o.paymentMethod}<div style={{ color: o.paymentStatus === 'PAID' ? '#16a34a' : '#f59e0b', fontWeight: 700 }}>{}</div></td>
                   <td style={{ padding: '12px 14px', fontWeight: 800, color: '#10b981' }}>{money(o.subtotal)}</td>

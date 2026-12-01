@@ -17,6 +17,8 @@ import {
   Car,
   FileText,
   Smartphone,
+  Hotel,
+  Calendar,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -47,6 +49,7 @@ import AdminTerms from '../../components/admin/AdminTerms';
 import { BroadcastSection } from '../../components/admin/BroadcastSection';
 import AdminAppVersions from '../../components/admin/AdminAppVersions';
 import { DeliveryPricingSection } from '../../components/admin/DeliveryPricingSection';
+import { AdminHotelBookings, AdminHotels } from '../../components/admin/hotelsSection';
 /* ═══════════════════════════════════════════════
    HELPERS
 ═══════════════════════════════════════════════ */
@@ -561,6 +564,8 @@ const NAV_ITEMS = [
   { id:'orders',      label:'Orders',      icon:<ShoppingBag size={18}/> },
   { id:'deliveries',  label:'Deliveries',  icon:<Truck size={18}/> },
   { id:'vendors',     label:'Vendors',     icon:<Store size={18}/> },
+  { id:'hotels',     label:'Hotels',     icon:<Hotel size={18}/> },
+  { id:'hotelbookings',     label:'Hotel Bookings',     icon:<Calendar size={18}/> },
   { id:'riders',      label:'Riders',      icon:<Bike size={18}/> },
   { id:'users',       label:'Users',       icon:<Users size={18}/> },
   { id:'reports', label:'Reports', icon:<BarChart2 size={18}/> },
@@ -580,6 +585,11 @@ export default function AdminDashboard() {
   const { user, logout, authFetch, loading: authLoading } = useAuth();
   const { theme } = useTheme();
   const navigate  = useNavigate();
+  const [toastMessage, setToastMessage] = useState('');
+
+  const toast = useCallback((message) => {
+    setToastMessage(String(message));
+  }, []);
 
   const [section, setSection]   = useState('overview');
   const [sideOpen, setSideOpen] = useState(true);
@@ -611,6 +621,8 @@ export default function AdminDashboard() {
     overview: <Overview authFetch={authFetch} theme={theme}/>,
     users:      <UsersSection authFetch={authFetch} theme={theme} focus={focus?.type === 'user' ? focus.id : null}/>,
     vendors:    <VendorsSection authFetch={authFetch} theme={theme} focus={focus?.type === 'vendor' ? focus.id : null}/>,
+    hotels:   <AdminHotels authFetch={authFetch} theme={theme} focus={focus?.type === 'hotel' ? focus.id : null} toast={toast}/>,
+    hotelbookings:   <AdminHotelBookings authFetch={authFetch} theme={theme} focus={focus?.type === 'hotelBooking' ? focus.id : null} toast={toast}/>,
     riders:     <RidersSection authFetch={authFetch} theme={theme} focus={focus?.type === 'rider' ? focus.id : null}/>,
     orders:     <OrdersSection authFetch={authFetch} theme={theme} focus={focus?.type === 'order' ? focus.id : null}/>,
     deliveries: <DeliveriesSection authFetch={authFetch} theme={theme} focus={focus?.type === 'delivery' ? focus.id : null}/>,
@@ -727,6 +739,29 @@ export default function AdminDashboard() {
         @keyframes pulse   { 0%,100%{opacity:1} 50%{opacity:0.5} }
         @media (max-width: 640px) { main { padding: 20px 16px !important; } }
       `}</style>
+
+      {toastMessage && (
+        <div
+          onClick={() => setToastMessage('')}
+          style={{
+            position: 'fixed',
+            bottom: 24,
+            right: 24,
+            zIndex: 9999,
+            background: '#111827',
+            color: '#fff',
+            padding: '14px 20px',
+            borderRadius: 10,
+            fontSize: 13,
+            fontWeight: 600,
+            boxShadow: '0 8px 25px rgba(0,0,0,0.15)',
+            cursor: 'pointer',
+            maxWidth: 350,
+          }}
+        >
+          {toastMessage}
+        </div>
+      )}
     </div>
   );
 }
