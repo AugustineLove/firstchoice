@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { RefreshCw, Navigation, MapPin, DollarSign, Truck, Star, CalendarDays, AlertCircle, ArrowRight, Store, Package, Repeat, Bike } from 'lucide-react';
 import { Card, Btn, StatCard, Spinner, usePolling, money, beep, card } from './ui';
-import { JobRow } from './Jobs';
+import { JobRow } from './RiderJobs';
 
 export function RiderOverview({ api, theme, rider, reloadRider, activeJobs, handoffCount, openJob, go, notify }) {
   const [toggling, setToggling] = useState(false);

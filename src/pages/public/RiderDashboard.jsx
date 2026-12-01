@@ -11,7 +11,7 @@ import { usePolling } from '../../components/rider/ui';
 import { RiderOverview } from '../../components/rider/Overview';
 import { RiderHandoffs } from '../../components/rider/Handoffs';
 import { JobDetail } from '../../components/rider/JobDetails';
-import { RiderActiveJobs, RiderAllJobs, RiderJobHistory } from '../../components/rider/Jobs';
+import { RiderActiveJobs, RiderAllJobs, RiderJobHistory } from '../../components/rider/RiderJobs';
 
 const NAV = [
   { id: 'overview', label: 'Overview',    icon: <LayoutDashboard size={18} /> },
