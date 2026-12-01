@@ -7,7 +7,7 @@ import { Footer } from './LandingSections';
 
 // Backend base URL (no trailing slash, no "/api"). Vite assumed; for CRA use
 // process.env.REACT_APP_API_URL. Match whatever your other pages already use.
-const API_BASE = (import.meta.env?.VITE_API_URL || 'http://localhost:5500').replace(/\/$/, '');
+const API_BASE = (import.meta.env?.VITE_API_URL || 'https://firstchoice-backend.onrender.com').replace(/\/$/, '');
 
 const TITLES = { terms: 'Terms of Service', privacy: 'Privacy Policy' };
 

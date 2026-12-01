@@ -10,8 +10,8 @@ import { makeApi } from '../../lib/riderApi';
 import { usePolling } from '../../components/rider/ui';
 import { RiderOverview } from '../../components/rider/Overview';
 import { RiderHandoffs } from '../../components/rider/Handoffs';
-import { RiderActiveJobs, RiderAllJobs, RiderJobHistory } from '../../components/rider/jobs';
 import { JobDetail } from '../../components/rider/JobDetails';
+import { RiderActiveJobs, RiderAllJobs, RiderJobHistory } from '../../components/rider/Jobs';
 
 const NAV = [
   { id: 'overview', label: 'Overview',    icon: <LayoutDashboard size={18} /> },
