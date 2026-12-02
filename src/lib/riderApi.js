@@ -16,7 +16,7 @@ export const EP = {
   // ⚠️ VERIFY these four against your backend — I couldn't see the rider routes.
   // They're what the Flutter providers (incoming/accept) most likely call.
   availableOrders:     '/orders',
-  availableDeliveries: '/deliveries/riders/jobs',
+  availableDeliveries: '/deliveries',
   acceptOrder:    (id) => `/orders/${id}/accept`,
   acceptDelivery: (id) => `/deliveries/${id}/accept`,
 
