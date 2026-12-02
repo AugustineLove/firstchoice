@@ -1,31 +1,117 @@
 // src/components/rider/JobDetail.jsx
-// One screen for both marketplace orders and package/errand deliveries
-// (replaces the Flutter OrderDetailScreen + DeliveryDetailScreen).
+// One screen for both marketplace orders and package/errand deliveries.
+// Web-native version: directions live inside the Route card, contacts always render
+// (customer / recipient / sender), and field names are read defensively so it works
+// whether the job was mapped with Flutter-style (pickupLatitude) or web-style (pickupLat) keys.
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Navigation, Phone, MessageCircle, Repeat, X, Banknote, Smartphone, MapPin, Circle, ShoppingBag, Package, CheckCircle2, User, Hourglass } from 'lucide-react';
+import {
+  ArrowLeft, Navigation, Phone, MessageCircle, Repeat, X, Banknote, Smartphone, MapPin, Circle,
+  ShoppingBag, Package, CheckCircle2, User, Hourglass, Copy, Check, Route as RouteIcon, ExternalLink,
+} from 'lucide-react';
 import { FLOWS, PRE_PICKUP } from '../../lib/riderApi';
 import { Card, Btn, StatusBadge, ProgressTracker, money, shortId, fmtDateTime, waLink, card } from './ui';
 import { HandoffModal } from './Handoffs';
 
-function Contact({ title, name, phone, theme }) {
+// ── helpers ────────────────────────────────────────────────
+const first = (...vals) => vals.find((v) => v !== undefined && v !== null && String(v).trim() !== '');
+const num = (v) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
+
+function normalize(job) {
+  const pickupLat = num(first(job.pickupLat, job.pickupLatitude));
+  const pickupLng = num(first(job.pickupLng, job.pickupLongitude));
+  const destLat = num(first(job.destLat, job.destinationLat, job.destinationLatitude, job.deliveryLat, job.deliveryLatitude));
+  const destLng = num(first(job.destLng, job.destinationLng, job.destinationLongitude, job.deliveryLng, job.deliveryLongitude));
+  return {
+    pickupLat, pickupLng, destLat, destLng,
+    pickupAddress: first(job.pickupAddress, job.vendorAddress),
+    destinationAddress: first(job.destinationAddress, job.deliveryAddress),
+    pickupName: first(job.pickupName, job.vendorName, job.storeName),
+    pickupPhone: first(job.pickupPhone, job.vendorPhone, job.senderPhone),
+    customerName: first(job.customerName),
+    customerPhone: first(job.customerPhone),
+    recipientName: first(job.recipientName),
+    recipientPhone: first(job.recipientPhone),
+    note: first(job.note, job.orderNote, job.itemDescription),
+    imageUrl: first(job.imageUrl),
+    errandItems: job.errandItems || [],
+    itemsTotal: first(job.itemsTotal, job.itemsEstimatedTotal) ?? 0,
+  };
+}
+
+function mapsUrl({ lat, lng, addr, originLat, originLng }) {
+  const dest = lat != null && lng != null ? `${lat},${lng}` : addr ? encodeURIComponent(addr) : '';
+  if (!dest) return null;
+  const origin = originLat != null && originLng != null ? `&origin=${originLat},${originLng}` : '';
+  return `https://www.google.com/maps/dir/?api=1${origin}&destination=${dest}&travelmode=driving`;
+}
+
+function CopyBtn({ text, theme }) {
+  const [done, setDone] = useState(false);
+  if (!text) return null;
+  return (
+    <button
+      type="button"
+      title="Copy"
+      onClick={async () => {
+        try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); } catch { /* clipboard blocked */ }
+      }}
+      style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 4, color: done ? theme.green : '#9ca3af', display: 'flex' }}
+    >
+      {done ? <Check size={14} /> : <Copy size={14} />}
+    </button>
+  );
+}
+
+function Contact({ title, name, phone, theme, fallbackName = 'Customer' }) {
   if (!name && !phone) return null;
   const wa = waLink(phone);
-  const sq = { width: 38, height: 38, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: `${theme.green}15`, border: `1px solid ${theme.green}40`, color: theme.green };
+  const sq = { width: 40, height: 40, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: `${theme.green}15`, border: `1px solid ${theme.green}40`, color: theme.green, textDecoration: 'none' };
+  const display = name || fallbackName;
   return (
     <Card title={title} icon={<User size={14} color={theme.green} />}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div style={{ width: 38, height: 38, borderRadius: '50%', background: `${theme.green}15`, color: theme.green, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{(name || '?')[0].toUpperCase()}</div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 700 }}>{name || 'Customer'}</div>
-          {phone && <div style={{ fontSize: 12, color: '#6b7280' }}>{phone}</div>}
+        <div style={{ width: 38, height: 38, borderRadius: '50%', background: `${theme.green}15`, color: theme.green, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          {display[0].toUpperCase()}
         </div>
-        {phone && <a href={`tel:${phone}`} style={sq} title="Call"><Phone size={17} /></a>}
-        {wa && <a href={wa} target="_blank" rel="noreferrer" style={{ ...sq, color: '#16a34a' }} title="WhatsApp"><MessageCircle size={17} /></a>}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 14, fontWeight: 700 }}>{display}</div>
+          {phone && (
+            <div style={{ fontSize: 12, color: '#6b7280', display: 'flex', alignItems: 'center', gap: 2 }}>
+              <span style={{ userSelect: 'text' }}>{phone}</span>
+              <CopyBtn text={phone} theme={theme} />
+            </div>
+          )}
+        </div>
+        {phone && <a href={`tel:${phone}`} style={sq} title="Call"><Phone size={18} /></a>}
+        {wa && <a href={wa} target="_blank" rel="noreferrer" style={{ ...sq, color: '#16a34a', background: '#16a34a15', borderColor: '#16a34a40' }} title="WhatsApp"><MessageCircle size={18} /></a>}
       </div>
     </Card>
   );
 }
 
+function Stop({ icon, color, label, name, address, coords, onNavigate, theme }) {
+  return (
+    <div style={{ display: 'flex', gap: 12 }}>
+      <div style={{ marginTop: 2 }}>{icon}</div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 9.5, fontWeight: 800, color, letterSpacing: 1 }}>{label}</div>
+        {name && <div style={{ fontSize: 13, fontWeight: 800 }}>{name}</div>}
+        <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.4, userSelect: 'text' }}>{address || '—'}</div>
+        {coords && <div style={{ fontSize: 10, color: '#9ca3af', fontFamily: 'monospace', marginTop: 3 }}>{coords}</div>}
+      </div>
+      <div style={{ display: 'flex', alignItems: 'flex-start' }}>
+        <CopyBtn text={address} theme={theme} />
+        {onNavigate && (
+          <a href={onNavigate} target="_blank" rel="noreferrer" title="Open in Maps" style={{ padding: 4, color: '#9ca3af', display: 'flex' }}>
+            <ExternalLink size={14} />
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── screen ─────────────────────────────────────────────────
 export function JobDetail({ api, theme, job: initial, liveJobs, handoffs, onBack, onChanged, notify }) {
   const [job, setJob] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -47,12 +133,30 @@ export function JobDetail({ api, theme, job: initial, liveJobs, handoffs, onBack
   const mine = status !== 'PENDING';
   const accent = step?.color || theme.green;
 
+  const n = normalize(job);
+  const isOrder = job.kind === 'order';
   const heading = PRE_PICKUP.includes(status);
-  const target = heading
-    ? { lat: job.pickupLat, lng: job.pickupLng, addr: job.pickupAddress, label: 'Navigate to pickup' }
-    : { lat: job.destLat, lng: job.destLng, addr: job.destinationAddress, label: 'Navigate to drop-off' };
-  const dest = target.lat != null && target.lng != null ? `${target.lat},${target.lng}` : encodeURIComponent(target.addr || '');
-  const dirUrl = dest ? `https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving` : null;
+
+  // directions: current leg (primary) + full pickup → drop-off route (secondary)
+  const legUrl = heading
+    ? mapsUrl({ lat: n.pickupLat, lng: n.pickupLng, addr: n.pickupAddress })
+    : mapsUrl({ lat: n.destLat, lng: n.destLng, addr: n.destinationAddress });
+  const legLabel = heading ? 'Navigate to pickup' : 'Navigate to drop-off';
+  const fullUrl = mapsUrl({
+    lat: n.destLat, lng: n.destLng, addr: n.destinationAddress,
+    originLat: n.pickupLat, originLng: n.pickupLng,
+  });
+  const pickupNav = mapsUrl({ lat: n.pickupLat, lng: n.pickupLng, addr: n.pickupAddress });
+  const destNav = mapsUrl({ lat: n.destLat, lng: n.destLng, addr: n.destinationAddress });
+  const fmtCoords = (a, b) => (a != null && b != null ? `${a.toFixed(4)}, ${b.toFixed(4)}` : null);
+
+  // contacts (same rules as the app)
+  const friend = !!n.recipientName && (n.recipientName !== n.customerName || n.recipientPhone !== n.customerPhone);
+  const primaryName = n.customerName || n.recipientName;
+  const primaryPhone = n.customerPhone || n.recipientPhone;
+  const primaryTitle = isOrder ? 'Customer' : friend ? 'Customer' : 'Recipient';
+
+  const PayIcon = job.payment === 'MOMO' ? Smartphone : Banknote;
 
   async function advance() {
     if (!step) return;
@@ -79,21 +183,15 @@ export function JobDetail({ api, theme, job: initial, liveJobs, handoffs, onBack
     catch (e) { notify(e.message, 'err'); }
   }
 
-  const isOrder = job.kind === 'order';
-  const friend = job.recipientName && (job.recipientName !== job.customerName || job.recipientPhone !== job.customerPhone);
-  const PayIcon = job.payment === 'MOMO' ? Smartphone : Banknote;
-
   return (
-    <div style={{ maxWidth: 720, margin: '0 auto' }}>
+    <div style={{ maxWidth: 720, margin: '0 auto', paddingBottom: !isComplete && step ? 24 : 0 }}>
       {/* header */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
         <button onClick={onBack} style={{ width: 38, height: 38, borderRadius: 10, border: '1px solid #e5e7eb', background: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><ArrowLeft size={18} /></button>
-        <div style={{ flex: 1 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 17, fontWeight: 900 }}>{isOrder ? 'Marketplace Order' : job.isErrand ? 'Errand Request' : 'Delivery Request'}</div>
-          <div style={{ fontSize: 11, color: '#6b7280', display: 'flex', alignItems: 'center', gap: 4, marginTop: 2, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>
-            {job.riderName}
-            </div>
           <div style={{ fontSize: 11, color: '#9ca3af' }}><span style={{ fontFamily: 'monospace' }}>#{shortId(job.id)}</span> · {fmtDateTime(job.createdAt)}</div>
+          {job.riderName && <div style={{ fontSize: 11, color: '#6b7280', marginTop: 2, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>Rider: {job.riderName}</div>}
         </div>
         <StatusBadge status={status} />
       </div>
@@ -127,52 +225,82 @@ export function JobDetail({ api, theme, job: initial, liveJobs, handoffs, onBack
           </div>
         )}
 
-        {/* route */}
-        <Card title="Route">
-          <div style={{ display: 'flex', gap: 12, marginBottom: 14 }}>
-            <Circle size={16} color={theme.green} style={{ marginTop: 2 }} />
-            <div><div style={{ fontSize: 9.5, fontWeight: 800, color: theme.green, letterSpacing: 1 }}>{isOrder ? 'PICKUP FROM VENDOR' : 'PICKUP'}</div>
-              {job.pickupName && <div style={{ fontSize: 13, fontWeight: 800 }}>{job.pickupName}</div>}
-              <div style={{ fontSize: 13, fontWeight: 600 }}>{job.pickupAddress || '—'}</div></div>
+        {/* route + directions */}
+        <Card title="Route" icon={<RouteIcon size={14} color={theme.green} />}>
+          <div style={{ display: 'grid', gap: 14 }}>
+            <Stop
+              theme={theme}
+              icon={<Circle size={16} color={theme.green} />}
+              color={theme.green}
+              label={isOrder ? 'PICKUP FROM VENDOR' : 'PICKUP'}
+              name={n.pickupName}
+              address={n.pickupAddress}
+              coords={fmtCoords(n.pickupLat, n.pickupLng)}
+              onNavigate={pickupNav}
+            />
+            <Stop
+              theme={theme}
+              icon={<MapPin size={16} color="#dc2626" />}
+              color="#dc2626"
+              label={isOrder ? 'DELIVER TO CUSTOMER' : 'DROP OFF'}
+              address={n.destinationAddress}
+              coords={fmtCoords(n.destLat, n.destLng)}
+              onNavigate={destNav}
+            />
           </div>
-          <div style={{ display: 'flex', gap: 12 }}>
-            <MapPin size={16} color="#dc2626" style={{ marginTop: 2 }} />
-            <div><div style={{ fontSize: 9.5, fontWeight: 800, color: '#dc2626', letterSpacing: 1 }}>{isOrder ? 'DELIVER TO CUSTOMER' : 'DROP OFF'}</div>
-              <div style={{ fontSize: 13, fontWeight: 600 }}>{job.destinationAddress || '—'}</div></div>
-          </div>
+
+          {!isComplete && (legUrl || fullUrl) && (
+            <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap' }}>
+              {legUrl && (
+                <a href={legUrl} target="_blank" rel="noreferrer"
+                  style={{ flex: '1 1 220px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 16px', borderRadius: 12, background: theme.green, color: '#fff', fontWeight: 700, fontSize: 15, textDecoration: 'none', boxShadow: `0 4px 12px ${theme.green}40` }}>
+                  <Navigation size={18} /> {legLabel}
+                </a>
+              )}
+              {fullUrl && n.pickupLat != null && n.destLat != null && (
+                <a href={fullUrl} target="_blank" rel="noreferrer"
+                  style={{ flex: '1 1 160px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 16px', borderRadius: 12, background: `${theme.green}12`, border: `1px solid ${theme.green}40`, color: theme.green, fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
+                  <RouteIcon size={16} /> Full route
+                </a>
+              )}
+            </div>
+          )}
+          {!isComplete && !legUrl && (
+            <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 12 }}>No location available for directions.</div>
+          )}
         </Card>
 
         {/* items */}
-        <Card title={job.isErrand ? `Errand List (${job.errandItems.length})` : isOrder ? 'Order Items' : 'Item Details'} icon={job.isErrand || isOrder ? <ShoppingBag size={14} color={theme.green} /> : <Package size={14} color={theme.green} />}>
-          {job.imageUrl && <img src={job.imageUrl} alt="" style={{ width: '100%', maxHeight: 300, objectFit: 'cover', borderRadius: 10, marginBottom: 10 }} />}
+        <Card title={job.isErrand ? `Errand List (${n.errandItems.length})` : isOrder ? 'Order Items' : 'Item Details'} icon={job.isErrand || isOrder ? <ShoppingBag size={14} color={theme.green} /> : <Package size={14} color={theme.green} />}>
+          {n.imageUrl && <img src={n.imageUrl} alt="" style={{ width: '100%', maxHeight: 300, objectFit: 'cover', borderRadius: 10, marginBottom: 10 }} />}
           {job.isErrand ? (
             <>
-              {job.errandItems.map((it, i) => (
+              {n.errandItems.map((it, i) => (
                 <div key={i} style={{ display: 'flex', gap: 8, padding: '4px 0', fontSize: 13 }}>
-                  <span style={{ color: theme.green }}>•</span><span style={{ flex: 1 }}>{it.text}</span>
+                  <span style={{ color: theme.green }}>•</span><span style={{ flex: 1, userSelect: 'text' }}>{it.text}</span>
                   <span style={{ fontWeight: 700, color: '#6b7280', fontSize: 12 }}>{money(it.estimatedPrice)}</span>
                 </div>
               ))}
               <div style={{ borderTop: '1px solid #f3f4f6', marginTop: 8, paddingTop: 8, display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 800 }}>
-                <span>Estimated items cost</span><span style={{ color: theme.green }}>{money(job.itemsTotal)}</span>
+                <span>Estimated items cost</span><span style={{ color: theme.green }}>{money(n.itemsTotal)}</span>
               </div>
             </>
-          ) : <div style={{ fontSize: 14, lineHeight: 1.5, userSelect: 'text', whiteSpace: 'pre-wrap' }}>{job.note || '—'}</div>}
+          ) : <div style={{ fontSize: 14, lineHeight: 1.5, userSelect: 'text', whiteSpace: 'pre-wrap' }}>{n.note || '—'}</div>}
         </Card>
 
-        {job.customerName || job.customerPhone ? <Contact title={friend ? 'Customer' : 'Recipient'} name={job.customerName} phone={job.customerPhone} theme={theme} /> : null}
-        {friend && <Contact title="Recipient" name={job.recipientName} phone={job.recipientPhone} theme={theme} />}
+        {/* contacts */}
+        {n.pickupPhone && <Contact title={isOrder ? 'Vendor' : 'Sender'} name={n.pickupName} phone={n.pickupPhone} theme={theme} fallbackName={isOrder ? 'Vendor' : 'Sender'} />}
+        <Contact title={primaryTitle} name={primaryName} phone={primaryPhone} theme={theme} />
+        {friend && <Contact title="Recipient" name={n.recipientName} phone={n.recipientPhone} theme={theme} fallbackName="Recipient" />}
+        {!primaryName && !primaryPhone && !n.recipientName && (
+          <Card title="Customer" icon={<User size={14} color={theme.green} />}>
+            <div style={{ fontSize: 13, color: '#9ca3af' }}>No contact details on this job.</div>
+          </Card>
+        )}
 
         <Card title="Payment" icon={<PayIcon size={14} color={theme.green} />}>
           <div style={{ fontSize: 14, fontWeight: 600 }}>{job.payment === 'MOMO' ? 'Mobile Money (MoMo)' : 'Cash on Delivery'}</div>
         </Card>
-
-        {!isComplete && dirUrl && (
-          <a href={dirUrl} target="_blank" rel="noreferrer"
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '12px 16px', borderRadius: 12, background: theme.green, color: '#fff', fontWeight: 700, fontSize: 15, textDecoration: 'none' }}>
-            <Navigation size={18} /> {target.label}
-          </a>
-        )}
       </div>
 
       {/* sticky CTA */}
