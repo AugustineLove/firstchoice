@@ -17,7 +17,7 @@ export const EP = {
   // They're what the Flutter providers (incoming/accept) most likely call.
   availableOrders:     '/orders',
   availableDeliveries: '/deliveries',
-  acceptOrder:    (id) => `/orders/${id}/accept`,
+  acceptOrder:    (id) => `/orders/${id}/rider-accept`,
   acceptDelivery: (id) => `/deliveries/${id}/accept`,
 
   handoffs: '/riders/me/handoffs',
