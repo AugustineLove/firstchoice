@@ -140,7 +140,7 @@ export function makeApi(authFetch) {
         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     },
 
-    acceptJob: (job) => call(job.kind === 'order' ? EP.acceptOrder(job.id) : EP.acceptDelivery(job.id), send('PATCH')),
+    acceptJob: (job) => call(job.kind === 'order' ? EP.acceptOrder(job.id) : EP.acceptDelivery(job.id), send('POST')),
     setStatus: (job, status) =>
       call(job.kind === 'order' ? EP.orderStatus(job.id) : EP.deliveryStatus(job.id), send('PATCH', { status })),
 

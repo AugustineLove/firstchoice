@@ -96,7 +96,7 @@ export default function RiderDashboard() {
     case 'detail':
       content = <JobDetail key={view.job.kind + view.job.id} api={api} theme={theme} job={view.job}
         liveJobs={jobs.data} handoffs={handoffs.data} notify={notify}
-        onBack={() => go('all')} onChanged={refreshAll} />; break;
+        onBack={() => go('active')} onChanged={refreshAll} />; break;
     default: content = null;
   }
 
