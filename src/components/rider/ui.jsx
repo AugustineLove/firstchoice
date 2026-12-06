@@ -34,10 +34,12 @@ export function usePolling(fn, ms = 15000, deps = []) {
   const [error, setError] = useState(null);
   const ref = useRef(fn); ref.current = fn;
 
+  const seq = useRef(0);
   const run = useCallback(async () => {
-    try { setData(await ref.current()); setError(null); }
-    catch (e) { setError(e.message); }
-    finally { setLoading(false); }
+    const mine = ++seq.current;            // ignore stale responses (fast filter changes)
+    try { const d = await ref.current(); if (mine === seq.current) { setData(d); setError(null); } }
+    catch (e) { if (mine === seq.current) setError(e.message); }
+    finally { if (mine === seq.current) setLoading(false); }
   }, []);
 
   useEffect(() => {

@@ -1,6 +1,6 @@
 // src/components/rider/Overview.jsx
 import { useEffect, useRef, useState } from 'react';
-import { RefreshCw, Navigation, MapPin, DollarSign, Truck, Star, CalendarDays, AlertCircle, ArrowRight, Store, Package, Repeat, Bike } from 'lucide-react';
+import { RefreshCw, Navigation, MapPin, DollarSign, Truck, Star, CalendarDays, AlertCircle, ArrowRight, Store, Package, Repeat, Bike, Trophy } from 'lucide-react';
 import { Card, Btn, StatCard, Spinner, usePolling, money, beep, card } from './ui';
 import { JobRow } from './RiderJobs';
 
@@ -45,6 +45,8 @@ export function RiderOverview({ api, theme, rider, reloadRider, activeJobs, hand
       { enableHighAccuracy: true, timeout: 10000 },
     );
   }
+
+  function viewLeaderboard() { go('leaderboard'); }
 
   // Works with both the app's shape ({today, allTime}) and the older flat shape
   const e = earnings.data || {};
@@ -137,6 +139,11 @@ export function RiderOverview({ api, theme, rider, reloadRider, activeJobs, hand
       )}
 
       {/* Stats */}
+      <div style={{ marginBottom: 12 }}>
+        <Btn ghost small color="#6b7280" icon={<Trophy size={12} />} onClick={viewLeaderboard}>
+          View leaderboard
+        </Btn>
+      </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(170px,1fr))', gap: 12, marginBottom: 12 }}>
         {stats.map((s) => <StatCard key={s.label} {...s} value={earnings.loading && !earnings.data ? '…' : s.value} />)}
       </div>

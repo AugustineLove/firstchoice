@@ -13,8 +13,6 @@ export const EP = {
   orderStatus:    (id) => `/orders/${id}/status`,
   deliveryStatus: (id) => `/deliveries/${id}/status`,
 
-  // ⚠️ VERIFY these four against your backend — I couldn't see the rider routes.
-  // They're what the Flutter providers (incoming/accept) most likely call.
   availableOrders:     '/orders',
   availableDeliveries: '/deliveries',
   acceptOrder:    (id) => `/orders/${id}/rider-accept`,
@@ -53,22 +51,36 @@ export const FLOWS = {
 };
 
 // ── Normalizers → one job shape for the whole UI ────────────
+// Tolerant on purpose: the Flutter DeliveryModel accepts flat AND nested keys,
+// so we do too (customerName ?? customer.name, vendorAddress ?? vendor.address…).
+const first = (...v) => v.find((x) => x !== undefined && x !== null && String(x).trim() !== '');
+const num = (v) => {
+  if (v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
 export function normOrder(o) {
   const fee = Number(o.deliveryFee) > 0 ? Number(o.deliveryFee) : Number(o.estimatedFee || 0);
   return {
-    kind: 'order', id: o.id, status: o.orderStatus,
-    title: o.notes || 'Marketplace order',
-    pickupName: o.vendor?.businessName || '',
-    pickupAddress: o.vendor?.address || o.vendorAddress || '',
-    destinationAddress: o.deliveryAddress || '',
+    kind: 'order', id: o.id, status: first(o.orderStatus, o.status),
+    title: first(o.orderNote, o.notes, 'Marketplace order'),
+    pickupName: first(o.vendorName, o.vendor?.businessName, ''),
+    pickupAddress: first(o.vendorAddress, o.vendor?.address, o.pickupAddress, ''),
+    destinationAddress: first(o.deliveryAddress, o.destinationAddress, ''),
     fee, payment: o.paymentMethod, createdAt: o.createdAt,
-    customerName: o.customer?.name, customerPhone: o.customer?.phone,
-    recipientName: o.recipientName, recipientPhone: o.recipientPhone,
-    pickupLat: o.pickupLatitude, pickupLng: o.pickupLongitude,
-    destLat: o.deliveryLatitude, destLng: o.deliveryLongitude,
-    imageUrl: o.imageUrl || null, note: o.notes || '',
-    riderName:  o.rider?.user?.name,   // use d.rider?.user?.name in normDelivery
-    riderPhone: o.rider?.user?.phone, 
+    customerName: first(o.customerName, o.customer?.name),
+    customerPhone: first(o.customerPhone, o.customer?.phone),
+    recipientName: first(o.recipientName),
+    recipientPhone: first(o.recipientPhone),
+    riderName: first(o.riderName, o.rider?.user?.name),
+    riderPhone: first(o.riderPhone, o.rider?.user?.phone),
+    pickupLat: num(first(o.pickupLatitude, o.vendor?.latitude)),
+    pickupLng: num(first(o.pickupLongitude, o.vendor?.longitude)),
+    destLat: num(first(o.deliveryLatitude, o.destinationLatitude)),
+    destLng: num(first(o.deliveryLongitude, o.destinationLongitude)),
+    imageUrl: first(o.imageUrl) || null,
+    note: first(o.orderNote, o.notes, ''),
     errandItems: [], itemsTotal: 0, amount: Number(o.totalAmount || 0),
   };
 }
@@ -76,21 +88,33 @@ export function normOrder(o) {
 export function normDelivery(d) {
   return {
     kind: 'delivery', id: d.id, status: d.status,
-    title: d.itemDescription || (d.type === 'ERRAND' ? 'Errand' : 'Package delivery'),
-    pickupName: '', pickupAddress: d.pickupAddress || '',
-    destinationAddress: d.destinationAddress || '',
+    title: first(d.itemDescription, d.type === 'ERRAND' ? 'Errand' : 'Package delivery'),
+    pickupName: '', pickupAddress: first(d.pickupAddress, ''),
+    destinationAddress: first(d.destinationAddress, ''),
     fee: Number(d.estimatedFee || 0), payment: d.paymentMethod, createdAt: d.createdAt,
-    customerName: d.customer?.name, customerPhone: d.customer?.phone,
-    recipientName: d.recipientName, recipientPhone: d.recipientPhone,
-    pickupLat: d.pickupLatitude, pickupLng: d.pickupLongitude,
-    destLat: d.destinationLatitude, destLng: d.destinationLongitude,
-    imageUrl: d.imageUrl || null, note: d.itemDescription || '',
-    isErrand: d.type === 'ERRAND',
+    customerName: first(d.customerName, d.customer?.name),
+    customerPhone: first(d.customerPhone, d.customer?.phone),
+    recipientName: first(d.recipientName),
+    recipientPhone: first(d.recipientPhone),
+    riderName: first(d.riderName, d.rider?.user?.name),
+    riderPhone: first(d.riderPhone, d.rider?.user?.phone),
+    pickupLat: num(d.pickupLatitude), pickupLng: num(d.pickupLongitude),
+    destLat: num(d.destinationLatitude), destLng: num(d.destinationLongitude),
+    imageUrl: first(d.imageUrl) || null, note: first(d.itemDescription, ''),
+    isErrand: d.type === 'ERRAND' || d.isErrand === true,
     errandItems: Array.isArray(d.errandItems) ? d.errandItems : [],
     itemsTotal: Number(d.itemsEstimatedTotal || 0), amount: Number(d.estimatedFee || 0),
-    riderName:  d.rider?.user?.name,   // use d.rider?.user?.name in normDelivery
-    riderPhone: d.rider?.user?.phone, 
   };
+}
+
+/** Merge b into a, but never let empty values from b wipe out what a already has. */
+export function mergeJob(a, b) {
+  const out = { ...a };
+  Object.entries(b || {}).forEach(([k, v]) => {
+    const empty = v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
+    if (!empty) out[k] = v;
+  });
+  return out;
 }
 
 const pick = (d, key) => (Array.isArray(d) ? d : d?.[key] || []);
@@ -116,6 +140,10 @@ export function makeApi(authFetch) {
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
   };
 
+  const qs = (o = {}) => Object.entries(o)
+    .filter(([, v]) => v !== undefined && v !== null && v !== '')
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+
   return {
     profile:  () => call(EP.profile),
     earnings: () => call(EP.earnings),
@@ -138,6 +166,34 @@ export function makeApi(authFetch) {
       const seen = new Set(mine.map((j) => j.kind + j.id));
       return [...mine, ...pending.filter((j) => !seen.has(j.kind + j.id))]
         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    },
+    
+    leaderboard: (p) => call(`/riders/me/leaderboard?${qs(p)}`),
+
+    // ── History (rider-scoped, paginated server-side) ──
+    historySummary: (p) => call(`/riders/me/history/summary?${qs(p)}`),
+    history: async (p) => {
+      const d = await call(`/riders/me/history?${qs(p)}`);
+      return {
+        ...d,
+        items: d.items.map((r) => ({
+          ...(r.kind === 'order' ? normOrder(r) : normDelivery(r)),
+          finishedAt: r.finishedAt, isErrandType: r.type === 'ERRAND',
+        })),
+      };
+    },
+    exportHistory: async (p) => {
+      const res = await authFetch(`/riders/me/history/export?${qs(p)}`);
+      if (!res.ok) throw new Error('Export failed');
+      return res.blob();
+    },
+
+    // Full record for the detail screen (list endpoints often skip customer / coords).
+    // ⚠️ verify: GET /orders/:id and /deliveries/:id for the rider. Failure is harmless.
+    getJob: async (job) => {
+      const d = await call(job.kind === 'order' ? `/orders/${job.id}` : `/deliveries/${job.id}`);
+      const raw = d?.order || d?.delivery || d;
+      return job.kind === 'order' ? normOrder(raw) : normDelivery(raw);
     },
 
     acceptJob: (job) => call(job.kind === 'order' ? EP.acceptOrder(job.id) : EP.acceptDelivery(job.id), send('POST')),

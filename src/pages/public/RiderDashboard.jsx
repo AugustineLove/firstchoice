@@ -11,7 +11,9 @@ import { usePolling } from '../../components/rider/ui';
 import { RiderOverview } from '../../components/rider/Overview';
 import { RiderHandoffs } from '../../components/rider/Handoffs';
 import { JobDetail } from '../../components/rider/JobDetails';
-import { RiderActiveJobs, RiderAllJobs, RiderJobHistory } from '../../components/rider/RiderJobs';
+import { RiderActiveJobs, RiderAllJobs } from '../../components/rider/RiderJobs';
+import { RiderJobHistory } from '../../components/rider/JobHistory';
+import { RiderLeaderboard } from '../../components/rider/RiderLeaderboard';
 
 const NAV = [
   { id: 'overview', label: 'Overview',    icon: <LayoutDashboard size={18} /> },
@@ -91,6 +93,10 @@ export default function RiderDashboard() {
     case 'handoffs':
       content = <RiderHandoffs api={api} theme={theme} handoffs={handoffs.data} loading={handoffs.loading}
         reload={handoffs.reload} notify={notify} onAccepted={() => { refreshAll(); go('active'); }} />; break;
+
+    case 'leaderboard':
+      content = <RiderLeaderboard api={api} theme={theme} rider={rider} reloadRider={loadRider} activeJobs={jobs.data}
+        handoffCount={badge.handoffs} openJob={openJob} go={go} notify={notify} showLeaderboard />; break;
     case 'history':
       content = <RiderJobHistory api={api} openJob={openJob} theme={theme} />; break;
     case 'detail':
