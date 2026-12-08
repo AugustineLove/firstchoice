@@ -12,6 +12,7 @@ import {
   Check,
   Info,
   ChevronDown,
+  TrendingDown,
 } from 'lucide-react';
 
 import { Btn, Spinner, Empty, usePolling, money } from './ui';
