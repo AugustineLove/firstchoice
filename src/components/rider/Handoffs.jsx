@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Repeat, X, Star, Clock, Users, AlertTriangle, Send } from 'lucide-react';
 import { Btn, Card, Empty, Spinner, usePolling, money, minsLeft, card } from './ui';
 
-const REASONS = ['Bike / vehicle problem', 'Emergency', 'Too far for me', 'Running out of time', 'Other'];
+const REASONS = ['Bike / vehicle problem', 'Emergency', 'Too far for me', 'Running out of time', 'Ataya', 'Masa take am', 'Person for chop', 'This customer dey vex me', 'Other'];
 
 /* ── Modal opened from the job detail screen ── */
 export function HandoffModal({ api, job, theme, onClose, onDone, notify }) {
