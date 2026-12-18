@@ -3,8 +3,9 @@
 // .env: VITE_CLOUDINARY_CLOUD_NAME=<your cloud>   VITE_CLOUDINARY_PRESET=firstchoice_unsigned (optional)
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ImagePlus, Info, Layers, Loader2, Package, Plus, Save, Tag, X } from 'lucide-react';
-import { CATEGORIES, CATEGORY_ICONS, DIETARY_TAGS } from '../../pages/vendor/VendorDashboard';
 import { inputS } from './ui';
+import { DIETARY_TAGS } from '../../pages/vendor/VendorDashboard';
+import { PRODUCT_PARENTS, PRODUCT_ICONS as CATEGORY_ICONS, subsOf } from '../../constants/productCategories';
 
 const CLOUD = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const PRESET = import.meta.env.VITE_CLOUDINARY_PRESET || 'firstchoice_unsigned';
@@ -56,7 +57,7 @@ function upload(file, onProgress) {
 
 /* ───────── small pieces ───────── */
 const Label = ({ children }) => <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#374151', marginBottom: 5 }}>{children}</label>;
-const Field = ({ label, children }) => <div>{label && <Label>{label}</Label>}{children}</div>;
+export const Field = ({ label, children }) => <div>{label && <Label>{label}</Label>}{children}</div>;
 const mini = { ...inputS, height: 34, padding: '0 10px', fontSize: 13, borderRadius: 8 };
 const ghostBtn = { display: 'flex', alignItems: 'center', gap: 6, padding: '9px 14px', border: '1.5px dashed #d1d5db', borderRadius: 10, background: 'transparent', cursor: 'pointer', fontSize: 13, fontWeight: 600, color: '#6b7280', fontFamily: 'inherit' };
 const xBtn = { background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', padding: 4, display: 'flex' };
@@ -224,7 +225,7 @@ function AddonEditor({ groups, setGroups }) {
 
 /* ───────── modal ───────── */
 const EMPTY = {
-  name: '', description: '', price: '', stock: '', category: 'Food', available: true, isPopular: false, isFeatured: false,
+  name: '', description: '', price: '', stock: '', category: 'Food', subCategory: '', available: true, isPopular: false, isFeatured: false,
   images: [], tags: [], variantGroups: [], addonGroups: [], attributes: [],
   ...Object.fromEntries(DETAIL_KEYS.map(k => [k, ''])),
 };
@@ -258,6 +259,7 @@ export function ProductModal({ open, onClose, editing, onSave }) {
   const problems = useMemo(() => {
     const p = [];
     if (!f.name.trim()) p.push('Name is required');
+    if (!f.subCategory) p.push('Pick a sub-category');
     if (!(parseFloat(f.price) >= 0) || f.price === '') p.push('Price is required');
     f.variantGroups.filter(g => g.name).forEach(g => { if (!g.variants.some(v => v.name)) p.push(`Variant group "${g.name}" needs an option`); });
     f.addonGroups.filter(g => g.name).forEach(g => { if (g.minSelect > g.maxSelect) p.push(`"${g.name}": min select is above max select`); });
@@ -272,6 +274,7 @@ export function ProductModal({ open, onClose, editing, onSave }) {
     return {
       name: f.name.trim(), description: f.description.trim() || null, price: parseFloat(f.price) || 0, stock: parseInt(f.stock) || 0,
       category: f.category, available: f.available, isPopular: f.isPopular, isFeatured: f.isFeatured,
+      subCategory: f.subCategory || null,
       images: f.images.filter(i => i.url).map(i => i.url), tags: f.tags,
       ...num('preparationTime', parseInt), ...num('calories', parseInt), ...num('weight', parseFloat), ...num('volume', parseFloat),
       ...str('unit'), ...str('brand'), ...str('expiryInfo'), ...str('sku'), sizes: list('sizes'), colors: list('colors'),
@@ -326,9 +329,20 @@ export function ProductModal({ open, onClose, editing, onSave }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <Field label="Product name *"><input style={inputS} value={f.name} onChange={e => set('name', e.target.value)} placeholder="e.g. Jollof Rice + Chicken" /></Field>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <Field label="Category *"><select style={inputS} value={f.category} onChange={e => set('category', e.target.value)}>{CATEGORIES.map(c => <option key={c} value={c}>{CATEGORY_ICONS[c]} {c}</option>)}</select></Field>
-                <Field label="Base price (GHS) *"><input style={inputS} type="number" min="0" step="0.01" value={f.price} onChange={e => set('price', e.target.value)} placeholder="0.00" /></Field>
-              </div>
+              <Field label="Category *">
+                <select style={inputS} value={f.category} onChange={e => setF(p => ({ ...p, category: e.target.value, subCategory: '' }))}>
+                  {PRODUCT_PARENTS.map(c => <option key={c} value={c}>{CATEGORY_ICONS[c]} {c}</option>)}
+                </select>
+              </Field>
+              <Field label="Sub-category *">
+                <select style={inputS} value={f.subCategory} onChange={e => set('subCategory', e.target.value)}>
+                  <option value="">Select…</option>
+                  {subsOf(f.category).map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+                </select>
+                {f.subCategory && <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 4 }}>{subsOf(f.category).find(s => s.key === f.subCategory)?.hint}</div>}
+              </Field>
+            </div>
+            <Field label="Base price (GHS) *"><input style={inputS} type="number" min="0" step="0.01" value={f.price} onChange={e => set('price', e.target.value)} placeholder="0.00" /></Field>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <Field label="Stock"><input style={inputS} type="number" min="0" value={f.stock} onChange={e => set('stock', e.target.value)} placeholder="0" /></Field>
                 <Field label="Status"><div style={{ display: 'flex', gap: 6 }}><Toggle active={f.available} onClick={() => set('available', true)}>Live</Toggle><Toggle active={!f.available} color="#9ca3af" onClick={() => set('available', false)}>Off</Toggle></div></Field>

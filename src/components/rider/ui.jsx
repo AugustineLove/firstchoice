@@ -14,7 +14,7 @@ export function waLink(phone) {
   const d = String(phone || '').replace(/\D/g, '');
   if (!d) return null;
   const intl = d.startsWith('233') ? d : d.startsWith('0') ? `233${d.slice(1)}` : d;
-  return `https://wa.me/${intl}`;
+  return `https://wa.me/${intl}`;  
 }
 
 export function beep() {

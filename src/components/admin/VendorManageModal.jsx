@@ -9,6 +9,10 @@ import {
   Upload, MapPin, Clock, Copy, Navigation, ExternalLink,
 } from 'lucide-react';
 import { fieldStyle, fmtGHS, StatCard, StatusBadge, Table, } from '../../pages/customer/AdminDashboard';
+import { DIETARY_TAGS } from '../../pages/vendor/VendorDashboard';
+import { PRODUCT_PARENTS, PRODUCT_ICONS as CATEGORY_ICONS, subsOf } from '../../constants/productCategories';
+import { inputS } from '../vendor/ui';
+import { Field } from '../vendor/productModal';
 
 
 const CLOUDINARY_CLOUD_NAME = import.meta?.env?.VITE_CLOUDINARY_CLOUD_NAME || 'YOUR_CLOUD_NAME';
@@ -81,8 +85,6 @@ const timeInput = { height:34, padding:'0 8px', border:'1.5px solid #e5e7eb', bo
    CONSTANTS (mirrors the vendor app's product taxonomy)
 ══════════════════════════════════════════ */
 const CATEGORIES = ['Food','Grocery','Pharmacy','Boutique','Electronics','Drinks','Other'];
-const CATEGORY_ICONS = { Food:'🍛', Grocery:'🛒', Pharmacy:'💊', Boutique:'👗', Electronics:'📱', Drinks:'🥤', Other:'📦' };
-const DIETARY_TAGS = ['Spicy','Vegan','Halal','Gluten-Free','Vegetarian','Dairy-Free','Keto','Organic'];
 const CATEGORY_FIELDS = {
   Food:        [{ key:'preparationTime', label:'Prep Time (min)', type:'number', icon:<Timer size={14}/> }, { key:'calories', label:'Calories (kcal)', type:'number', icon:<Flame size={14}/> }],
   Drinks:      [{ key:'volume', label:'Volume (ml)', type:'number', icon:<Droplets size={14}/> }, { key:'calories', label:'Calories (kcal)', type:'number', icon:<Flame size={14}/> }],
@@ -271,9 +273,9 @@ function AttributesEditor({ attributes, onChange }) {
    vendor app (Core/Details/Variants/Add-ons/Attrs),
    but writes through admin-scoped endpoints.
 ══════════════════════════════════════════ */
-export function AdminProductModal({ open, onClose, editing, vendorId, authFetch, onSave, theme }) {
+export function AdminProductModal({ open, onClose, editing, vendorId, authFetch, onSave, theme, userId }) {
   const EMPTY = {
-    name:'', description:'', price:'', stock:'', category:'Food', available:true,
+    name:'', description:'', price:'', stock:'', category:'Food', subCategory:'', available:true,
     images:[''], preparationTime:'', calories:'', weight:'', volume:'',
     unit:'', brand:'', expiryInfo:'', sku:'',
     sizes:'', colors:'', tags:[],
@@ -317,6 +319,7 @@ export function AdminProductModal({ open, onClose, editing, vendorId, authFetch,
       name: form.name.trim(), description: form.description.trim() || undefined,
       price: parseFloat(form.price), stock: parseInt(form.stock) || 0,
       category: form.category, available: form.available,
+      subCategory: form.subCategory.trim() || undefined,
       images: form.images.map(s=>s.trim()).filter(Boolean),
       preparationTime: form.preparationTime ? parseInt(form.preparationTime) : undefined,
       calories: form.calories ? parseInt(form.calories) : undefined,
@@ -345,7 +348,7 @@ export function AdminProductModal({ open, onClose, editing, vendorId, authFetch,
       console.log('Saving product for vendor', vendorId, 'editing?', editing?.id);
         const payload = buildPayload();
         const res = editing
-        ? await authFetch(`/products/a/${editing.id}?userId=${vendorId}`, { method:'PATCH', body: JSON.stringify(payload) })
+        ? await authFetch(`/products/a/${editing.id}?userId=${userId}`, { method:'PATCH', body: JSON.stringify(payload) })
         : await authFetch(`/admin/vendors/${vendorId}/products`, { method:'POST', body: JSON.stringify(payload) });
         const json = await res.json();
         if (!json.success) throw new Error(json.message || 'Could not save product');
@@ -418,15 +421,24 @@ export function AdminProductModal({ open, onClose, editing, vendorId, authFetch,
               <FInput label="Product Name" value={form.name} onChange={v=>set('name',v)} placeholder="e.g. Jollof Rice + Chicken" required/>
 
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
-                <div>
-                  <label style={{ display:'block', fontSize:12, fontWeight:700, color:'#374151', marginBottom:5 }}>Category <span style={{ color:'#dc2626' }}>*</span></label>
-                  <select value={form.category} onChange={e=>set('category',e.target.value)}
-                    style={{ width:'100%', height:42, padding:'0 12px', border:'1.5px solid #e5e7eb', borderRadius:10, fontSize:14, outline:'none', background:'#fff', fontFamily:'inherit', cursor:'pointer' }}>
-                    {CATEGORIES.map(c => <option key={c} value={c}>{CATEGORY_ICONS[c]} {c}</option>)}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <Field label="Category *">
+                  <select style={inputS} value={form.category} onChange={e => setF(p => ({ ...p, category: e.target.value, subCategory: '' }))}>
+                    {PRODUCT_PARENTS.map(c => <option key={c} value={c}>{CATEGORY_ICONS[c]} {c}</option>)}
                   </select>
-                </div>
-                <FInput label="Base Price (GHS)" value={form.price} onChange={v=>set('price',v)} type="number" min="0" step="0.01" placeholder="0.00" required/>
+                </Field>
+                <Field label="Sub-category *">
+                  <select style={inputS} value={form.subCategory} onChange={e => set('subCategory', e.target.value)}>
+                    <option value="">Select…</option>
+                    {subsOf(form.category).map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+                  </select>
+                  {form.subCategory && <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 4 }}>{subsOf(form.category).find(s => s.key === form.subCategory)?.hint}</div>}
+                </Field>
               </div>
+              <Field label="Base price (GHS) *">
+                <input style={inputS} type="number" min="0" step="0.01" value={form.price} onChange={e => set('price', e.target.value)} placeholder="0.00" />
+              </Field>
+                </div>
 
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
                 <FInput label="Stock Quantity" value={form.stock} onChange={v=>set('stock',v)} type="number" min="0" placeholder="0"/>
@@ -557,7 +569,7 @@ export function AdminProductModal({ open, onClose, editing, vendorId, authFetch,
 /* ══════════════════════════════════════════
    TAB: PRODUCTS (admin-scoped, vendor grid)
 ══════════════════════════════════════════ */
-function AdminVendorProducts({ vendorId, authFetch, theme }) {
+function AdminVendorProducts({ vendorId, userId, authFetch, theme }) {
   const [data, setData]       = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch]   = useState('');
@@ -661,7 +673,7 @@ function AdminVendorProducts({ vendorId, authFetch, theme }) {
         </div>
       )}
 
-      <AdminProductModal open={modal} onClose={() => setModal(false)} editing={editing} vendorId={vendorId} authFetch={authFetch} theme={theme} onSave={load}/>
+      <AdminProductModal open={modal} onClose={() => setModal(false)} editing={editing} vendorId={vendorId} authFetch={authFetch} theme={theme} onSave={load} userId={userId}/>
     </div>
   );
 }
@@ -997,6 +1009,7 @@ function AdminVendorProfile({ vendor, vendorId, authFetch, theme, onUpdated }) {
    MAIN: VENDOR MANAGE MODAL
 ══════════════════════════════════════════ */
 export function VendorManageModal({ vendor, authFetch, theme, onClose, onChanged }) {
+  console.log('VendorManageModal vendor:', vendor);
   const [tab, setTab]       = useState('overview');
   const [full, setFull]     = useState(vendor);
   const [stats, setStats]   = useState(null);
@@ -1101,7 +1114,7 @@ export function VendorManageModal({ vendor, authFetch, theme, onClose, onChanged
               </div>
             </div>
           )}
-          {tab === 'products' && <AdminVendorProducts vendorId={vendor.id} authFetch={authFetch} theme={theme}/>}
+          {tab === 'products' && <AdminVendorProducts vendorId={vendor.id} userId={vendor.userId} authFetch={authFetch} theme={theme}/>}
           {tab === 'orders'   && <AdminVendorOrders vendorId={vendor.id} authFetch={authFetch} theme={theme}/>}
           {tab === 'profile'  && <AdminVendorProfile vendor={full} vendorId={vendor.id} authFetch={authFetch} theme={theme} onUpdated={v => { setFull(v); onChanged?.(); }}/>}
         </div>
